@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schotter Remake</title>
+</head>
+
+<body>
+    <svg width="650" height="650" viewBox="0 0 650 650"></svg>
+
+    <script type="module">
+        import { createNoise2D } from 'https://cdn.skypack.dev/simplex-noise@4.0.3';
+        const noise2D = createNoise2D();
+
+        const width = 650;
+        const height = 650;
+
+        const maxTranslation = 80;
+        const maxRotation = 180;
+
+        const svg = document.querySelector('svg');
+
+        //RANDOM BS GO!
+        const randomGaussian = (max = 25) => {
+            //fake randomGaussian() from p5
+            return ((Math.random() + Math.random() + Math.random()) / 3) * max;
+        }
+
+
+        //SHAPE FUNC
+        const rect = (x, y, size, rotation = 0, radius = 0) => {
+            const originX = x + size / 2;
+            const originY = y + size / 2;
+
+            return `<rect x="${x}" y="${y}"
+                  width="${size}" height="${size}"
+                  rx="${radius}" ry="${radius}"
+                  fill="none" stroke="#3de60e"
+                  transform="rotate(${rotation} ${originX} ${originY})"/>`;
+        };
+
+
+        //GRID
+        const makeGridOfSquares = (squareSize, numRows, numCols) => {
+            let gridText = '';
+
+            for (let col = 0; col < numCols; col++) {
+                for (let row = 0; row < numRows; row++) {
+                    const x = col * squareSize;
+                    const y = row * squareSize;
+
+                    //outward pattern
+                    //center
+                    const centerCol = (numCols - 1) / 2;
+                    const centerRow = (numRows - 1) / 2;
+                    //distance
+                    const dx = col - centerCol;
+                    const dy = row - centerRow;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    //spread
+                    const maxDistance = Math.sqrt(centerCol * centerCol + centerRow * centerRow);
+                    const shakiness = Math.pow(distance / maxDistance, 3);  // keeps it squarey
+                    //noise adjustments
+                    const xChange = noise2D(col * 0.1, row * 0.1) * shakiness * maxTranslation * 1.2;
+                    const yChange = noise2D(col * 0.1 + 10, row * 0.1 + 10) * shakiness * maxTranslation * 1.2;
+                    const rotation = noise2D(col * 0.1 + 20, row * 0.1 + 20) * shakiness * maxRotation;
+                    const radius = shakiness * randomGaussian(25);
+                    //make shape
+                    gridText += rect(x + xChange,
+                        y + yChange,
+                        squareSize,
+                        rotation,
+                        radius);
+                }
+            }
+            return gridText;
+        };
+
+        //PARAMS
+        const numCols = 22;
+        const numRows = 22;
+        const squareSize = 30;
+
+        const gridWidth = numCols * squareSize;
+        const gridHeight = numRows * squareSize;
+
+        const offsetX = (width - gridWidth) / 2;
+        const offsetY = (height - gridHeight) / 2;
+
+        const grid = makeGridOfSquares(squareSize, numRows, numCols);
+
+        svg.innerHTML = `<rect x="0" y="0" width="${width}" height="${height}" fill="#222" />
+                        <g transform="translate(${offsetX} ${offsetY})">
+                            ${grid}
+                        </g>`;
+    </script>
+</body>
+
+</html>
